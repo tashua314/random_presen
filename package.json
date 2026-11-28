@@ -46,7 +46,7 @@
 	},
 	"dependencies": {
 		"@neondatabase/serverless": "^1.0.2",
-		"drizzle-orm": "^0.44.7",
+		"drizzle-orm": "^0.45.2",
 		"pdfjs-dist": "^5.4.394",
 		"qrcode": "^1.5.4"
 	}
