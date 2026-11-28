@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { onMount, onDestroy } from 'svelte';
-	import { browser } from '$app/environment';
+	import { browser } from '$app/env';
 	import { SvelteMap, SvelteSet } from 'svelte/reactivity';
 	import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 

@@ -1,19 +1,17 @@
 <script lang="ts">
 	import { onMount, onDestroy } from 'svelte';
-	import { page } from '$app/stores';
+	import { page } from '$app/state';
 	import ScreenLayout from '$lib/components/Screen/ScreenLayout.svelte';
 	import { dataService } from '$lib/services';
 	import type { Talk, Event } from '$lib/services/types';
 
-	let layout: 'top' | 'side' | 'side-right' = 'top';
-	let event: Event | null = null;
-	let currentTalk: Talk | null = null;
-	let nextTalk: Talk | null = null;
+	let layout = $derived((page.url.searchParams.get('layout') as 'top' | 'side' | 'side-right') || 'side');
+	let event = $state<Event | null>(null);
+	let currentTalk = $state<Talk | null>(null);
+	let nextTalk = $state<Talk | null>(null);
 	let talks: Talk[] = [];
 
 	let unsubscribeTalk: () => void;
-
-	$: layout = ($page.url.searchParams.get('layout') as 'top' | 'side' | 'side-right') || 'side';
 
 	onMount(async () => {
 		event = await dataService.getEvent();

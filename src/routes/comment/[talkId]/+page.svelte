@@ -1,20 +1,18 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { page } from '$app/stores';
+	import { page } from '$app/state';
 	import { dataService } from '$lib/services';
 	import type { Talk } from '$lib/services/types';
 
-	let talkId: string;
-	let talk: Talk | null = null;
-	let loading = true;
-	let error = '';
+	let talkId = $derived(page.params.talkId ?? '');
+	let talk = $state<Talk | null>(null);
+	let loading = $state(true);
+	let error = $state('');
 
-	let displayName = '';
-	let message = '';
-	let sending = false;
-	let successMsg = '';
-
-	$: talkId = $page.params.talkId ?? '';
+	let displayName = $state('');
+	let message = $state('');
+	let sending = $state(false);
+	let successMsg = $state('');
 
 	onMount(async () => {
 		try {
@@ -92,7 +90,7 @@
 
 			<button
 				class="rounded-lg bg-gradient-to-r from-sky-500 to-blue-600 px-4 py-3 text-lg font-semibold text-white shadow-lg shadow-sky-500/30 transition hover:scale-[1.01] disabled:cursor-not-allowed disabled:opacity-50"
-				on:click={handleSubmit}
+				onclick={handleSubmit}
 				disabled={!message.trim() || sending}
 			>
 				{sending ? '送信中...' : '送信する'}
