@@ -5,19 +5,19 @@
 	import QRCode from '$lib/components/QRCode.svelte';
 	import type { Talk, SlideState } from '$lib/services/types';
 	import { dataService } from '$lib/services';
-	import { page } from '$app/stores';
-	import { onDestroy } from 'svelte';
+	import { page } from '$app/state';
 
 	type LayoutOption = 'top' | 'side' | 'side-right';
 
-	export let layout: LayoutOption = 'side';
-	export let currentTalk: Talk | null = null;
-	export let nextTalk: Talk | null = null;
-	export let eventName: string = '';
+	let { layout = 'side', currentTalk = null, nextTalk = null, eventName = '' }: {
+		layout?: LayoutOption;
+		currentTalk?: Talk | null;
+		nextTalk?: Talk | null;
+		eventName?: string;
+	} = $props();
 
-	let slideState: SlideState = { talkId: '', currentPage: 1 };
-	let unsubscribeSlide: () => void;
-	let showQRModal = false;
+	let slideState = $state<SlideState>({ talkId: '', currentPage: 1 });
+	let showQRModal = $state(false);
 	// 楽観的更新後、ポーリングからの古い値を無視するためのタイムスタンプ
 	let lastOptimisticUpdate = 0;
 	const OPTIMISTIC_UPDATE_GRACE_PERIOD = 2000; // 2秒間はポーリング更新を無視
@@ -48,25 +48,21 @@
 		}
 	};
 
-	let layoutConfig = layoutClasses[layout];
-	$: layoutConfig = layoutClasses[layout];
+	let layoutConfig = $derived(layoutClasses[layout]);
 
-	$: if (currentTalk) {
-		if (unsubscribeSlide) unsubscribeSlide();
-		unsubscribeSlide = dataService.subscribeToSlideState(currentTalk.id, (state) => {
+	$effect(() => {
+		const talkId = currentTalk?.id;
+		if (!talkId) return;
+		return dataService.subscribeToSlideState(talkId, (state) => {
 			// 楽観的更新後の猶予期間中はポーリング更新を無視
 			if (Date.now() - lastOptimisticUpdate < OPTIMISTIC_UPDATE_GRACE_PERIOD) {
 				return;
 			}
 			slideState = state;
 		});
-	}
-
-	onDestroy(() => {
-		if (unsubscribeSlide) unsubscribeSlide();
 	});
 
-	$: commentUrl = currentTalk ? `${$page.url.origin}/comment/${currentTalk.id}` : '';
+	let commentUrl = $derived(currentTalk ? `${page.url.origin}/comment/${currentTalk.id}` : '');
 
 	async function prevPage() {
 		if (currentTalk && slideState.currentPage > 1) {
@@ -112,7 +108,7 @@
 	}
 </script>
 
-<svelte:window on:keydown={handleKeydown} />
+<svelte:window onkeydown={handleKeydown} />
 
 <div
 	class={`grid h-screen w-screen gap-4 overflow-hidden bg-slate-950 p-4 text-white ${layoutConfig.container}`}
@@ -149,7 +145,7 @@
 					<button
 						type="button"
 						class="cursor-pointer rounded transition hover:opacity-80"
-						on:click={() => (showQRModal = true)}
+						onclick={() => (showQRModal = true)}
 						aria-label="QRコードを拡大表示"
 					>
 						<QRCode url={commentUrl} size={120} />
@@ -175,7 +171,7 @@
 			>
 				<button
 					class="pointer-events-auto flex h-11 w-11 items-center justify-center rounded-full bg-white/20 text-lg font-semibold text-white transition hover:bg-white/30 disabled:cursor-not-allowed disabled:opacity-40"
-					on:click={prevPage}
+					onclick={prevPage}
 					disabled={slideState.currentPage <= 1}
 					aria-label="前のページ"
 				>
@@ -184,7 +180,7 @@
 				<div class="min-w-[44px] text-center text-lg font-semibold">{slideState.currentPage}</div>
 				<button
 					class="pointer-events-auto flex h-11 w-11 items-center justify-center rounded-full bg-white/20 text-lg font-semibold text-white transition hover:bg-white/30"
-					on:click={nextPage}
+					onclick={nextPage}
 					aria-label="次のページ"
 				>
 					&gt;
@@ -217,14 +213,14 @@
 		aria-modal="true"
 		aria-label="QRコード拡大表示"
 		tabindex="-1"
-		on:click={closeQRModal}
-		on:keydown={(e) => e.key === 'Escape' && closeQRModal()}
+		onclick={closeQRModal}
+		onkeydown={(e) => e.key === 'Escape' && closeQRModal()}
 	>
 		<!-- svelte-ignore a11y_no_static_element_interactions -->
 		<div
 			class="rounded-2xl bg-slate-800 p-8 shadow-2xl"
-			on:click|stopPropagation
-			on:keydown|stopPropagation
+			onclick={(event) => event.stopPropagation()}
+			onkeydown={(event) => event.stopPropagation()}
 		>
 			<QRCode url={commentUrl} size={400} />
 			<div class="mt-4 text-center text-slate-400">

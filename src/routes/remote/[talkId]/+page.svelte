@@ -1,21 +1,19 @@
 <script lang="ts">
 	import { onMount, onDestroy } from 'svelte';
-	import { page } from '$app/stores';
+	import { page } from '$app/state';
 	import { dataService } from '$lib/services';
 	import type { Talk, SlideState } from '$lib/services/types';
 
-	let talkId: string;
-	let talk: Talk | null = null;
-	let slideState: SlideState = { talkId: '', currentPage: 1 };
-	let loading = true;
-	let error = '';
+	let talkId = $derived(page.params.talkId ?? '');
+	let talk = $state<Talk | null>(null);
+	let slideState = $state<SlideState>({ talkId: '', currentPage: 1 });
+	let loading = $state(true);
+	let error = $state('');
 
 	let unsubscribeSlide: () => void;
 	// 楽観的更新後、ポーリングからの古い値を無視するためのタイムスタンプ
 	let lastOptimisticUpdate = 0;
 	const OPTIMISTIC_UPDATE_GRACE_PERIOD = 2000; // 2秒間はポーリング更新を無視
-
-	$: talkId = $page.params.talkId ?? '';
 
 	onMount(async () => {
 		try {
@@ -91,14 +89,14 @@
 			<div class="flex w-full gap-4">
 				<button
 					class="flex-1 rounded-2xl bg-slate-800 px-6 py-7 text-lg font-bold text-slate-200 shadow-inner shadow-black/40 transition hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-50"
-					on:click={prevPage}
+					onclick={prevPage}
 					disabled={slideState.currentPage <= 1}
 				>
 					&lt; Prev
 				</button>
 				<button
 					class="flex-1 rounded-2xl bg-gradient-to-r from-sky-500 to-blue-600 px-6 py-7 text-lg font-bold text-white shadow-lg shadow-sky-500/30 transition hover:scale-[1.01]"
-					on:click={nextPage}
+					onclick={nextPage}
 				>
 					Next &gt;
 				</button>
